@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MaaMate</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3fb;--card:#fff;--ink:#241b3d;--mut:#6b6385;--line:#e4def0;--pri:#4b2e83;--onpri:#fff;--acc:#f2a93b;--ok:#1f7a5c;--warn:#b4440f;--soft:#ece6f8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17122a;--card:#221b3c;--ink:#f0ebfa;--mut:#a89fc4;--line:#352c58;--pri:#b79cf5;--onpri:#17122a;--ok:#5fd0a5;--warn:#ff9a63;--soft:#2c2350;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17122a;--card:#221b3c;--ink:#f0ebfa;--mut:#a89fc4;--line:#352c58;--pri:#b79cf5;--onpri:#17122a;--ok:#5fd0a5;--warn:#ff9a63;--soft:#2c2350;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 96px}
+h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0;line-height:1.15}
+h1{font-size:2rem;font-weight:800}h2{font-size:1.35rem;margin:22px 0 10px}h3{font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.hero{background:var(--pri);color:var(--onpri);border-radius:22px;padding:20px;margin:6px 0}
+.hero .big{font:800 2.4rem/1 'Bricolage Grotesque',sans-serif}
+.mut{color:var(--mut);font-size:.9rem}.hero .mut{color:inherit;opacity:.8}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-weight:700;font-size:.9rem;margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+input.num{width:110px;text-align:right}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 16px;background:var(--pri);color:var(--onpri);cursor:pointer}
+button.alt{background:var(--soft);color:var(--ink)}button.sm{padding:5px 12px;font-size:.85rem}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;color:var(--mut);border-radius:12px;flex:1;max-width:120px;padding:8px 4px;font-size:.85rem}
+nav button.on{background:var(--soft);color:var(--ink)}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;background:var(--soft)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+.bar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.chat{display:flex;flex-direction:column;gap:8px;margin:10px 0;min-height:240px}
+.m{padding:10px 13px;border-radius:16px;max-width:88%;white-space:pre-wrap}.m.u{align-self:flex-end;background:var(--pri);color:var(--onpri)}.m.a{background:var(--card);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+small.d{display:block;color:var(--mut);margin-top:14px;font-size:.8rem}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s),DAY=864e5;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+let S=null,tab='home',chat=[],busy=false,sample=null;
+try{S=JSON.parse(localStorage.getItem('mm'))}catch(e){}
+const save=()=>{try{localStorage.setItem('mm',JSON.stringify(S))}catch(e){}};
+try{if(window.claude)claude.use('sample').then(s=>{sample=s;if(tab==='maa')render()}).catch(()=>{})}catch(e){}
+
+const ITEMS=[['Atta / rice (5 kg)',20,'130 kcal/100g cooked','Aashirvaad, India Gate'],['Milk (1 L)',2,'61 kcal/100ml','Amul, Mother Dairy'],['Dal (1 kg)',15,'116 kcal/100g cooked, 9g protein','Tata Sampann'],['Cooking oil (1 L)',30,'strong: 120 kcal/tbsp, use less','Fortune, Saffola'],['Eggs / paneer',6,'155 / 265 kcal per 100g','Amul, Mother Dairy'],['Vegetables (2 kg)',4,'about 35 kcal/100g','Local sabzi mandi'],['Fruits (1 kg)',5,'about 60 kcal/100g','Seasonal fruit'],['Detergent (1 kg)',30,'laundry','Surf Excel, Tide, Ariel'],['Bath soap / body wash',25,'bath','Dettol, Dove, Pears'],['Shampoo',45,'hair care','Head & Shoulders, Dove'],['Toothpaste',40,'dental','Colgate, Sensodyne'],['Dishwash liquid',20,'kitchen','Vim, Pril'],['Floor cleaner',30,'cleaning','Lizol, Domex'],['Sunscreen / moisturiser',60,'skincare','Neutrogena, Cetaphil, Lakmé']];
+const CHECKS=[['Blood pressure and sugar',12],['Full blood count, thyroid, vitamin D and B12',12],['Lipid profile (cholesterol)',12],['Eye check',18],['Dental check-up',6]];
+const MEALS={veg:[['Breakfast','Veg poha or besan chilla with curd',.25],['Lunch','2 roti, dal, seasonal sabzi, salad',.35],['Snack','Roasted chana and a fruit',.1],['Dinner','Paneer bhurji or moong khichdi with salad',.3]],nonveg:[['Breakfast','2 egg bhurji, 1 toast, fruit',.25],['Lunch','2 roti, dal, chicken curry (small), salad',.35],['Snack','Sprouts chaat or buttermilk and nuts',.1],['Dinner','Grilled fish or chicken with sabzi and rice',.3]],vegan:[['Breakfast','Oats with soy milk, banana and chia',.25],['Lunch','Rajma or chole, brown rice, salad',.35],['Snack','Roasted makhana and fruit',.1],['Dinner','Tofu stir-fry with roti',.3]]};
+
+function setup(){
+ const v=i=>$('#'+i).value,n=i=>+v(i)||0,hh=Math.max(1,n('hh'));
+ S={name:v('nm')||'Beta',salary:n('sal'),hh,diet:v('diet'),goal:v('goal'),age:n('age')||25,sex:v('sex'),wt:n('wt')||60,ht:n('ht')||165,act:+v('act'),
+ bills:{rent:n('rent'),maint:n('maint'),elec:350*hh+250,water:120*hh+80},due:{rent:1,maint:5,elec:10,water:15},ef:0,checks:{},
+ items:ITEMS.map(i=>({n:i[0],ema:i[1],last:Date.now()-Math.random()*i[1]*.8*DAY,k:i[2],b:i[3]}))};
+ if(S.salary<=0){alert('Enter your monthly salary to continue.');S=null;return}
+ save();render()}
+function calc(){
+ const b=S.bills,hh=S.hh,g=Math.min(S.salary*.28,hh*(S.diet==='nonveg'?4200:3400)),
+ f={Rent:b.rent,Maintenance:b.maint,Electricity:b.elec,Water:b.water,Groceries:g,'Home essentials and skincare':500*hh+500,'Phone, transport':S.salary*.05,'Health fund':S.salary*.02};
+ const sp=Object.values(f).reduce((a,x)=>a+x,0);return{f,sp,left:S.salary-sp}}
+function health(){
+ const bmr=10*S.wt+6.25*S.ht-5*S.age+(S.sex==='m'?5:-161),t=Math.round(bmr*S.act+(S.goal==='lose'?-400:S.goal==='gain'?300:0)),p=Math.round(S.wt*(S.goal==='gain'?1.8:1.4)),fat=Math.round(t*.27/9),c=Math.round((t-p*4-fat*9)/4),bmi=S.wt/Math.pow(S.ht/100,2);
+ return{t,p,fat,c,bmi}}
+function nextDue(d){const n=new Date(),x=new Date(n.getFullYear(),n.getMonth(),d);if(x<new Date(n.getFullYear(),n.getMonth(),n.getDate()))x.setMonth(x.getMonth()+1);return Math.round((x-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/DAY)}
+function left(it){return (it.last+it.ema*DAY-Date.now())/DAY}
+function bought(i){const it=S.items[i],o=(Date.now()-it.last)/DAY;if(o>=1)it.ema=Math.max(1,.6*it.ema+.4*o);it.last=Date.now();save();render()}
+function checkDone(i){S.checks[i]=Date.now();save();render()}
+function reminders(){
+ const r=[],b=S.bills;
+ [['Rent','rent'],['Maintenance','maint'],['Electricity bill','elec'],['Water bill','water']].forEach(([l,k])=>{if(b[k]>0){const d=nextDue(S.due[k]);r.push([d,l+' due '+(d===0?'today':'in '+d+' days')+' ('+inr(b[k])+')','Bills'])}});
+ S.items.forEach(it=>{const d=left(it);if(d<=4)r.push([Math.max(0,Math.round(d)),it.n+(d<=0?' is probably finished: time to buy':' runs out in about '+Math.round(d)+' days'),'Shop'])});
+ CHECKS.forEach((c,i)=>{const l=S.checks[i];const d=l?c[1]*30-(Date.now()-l)/DAY:0;if(d<=14)r.push([Math.max(0,Math.round(d)),c[0]+(d<=0?' is due':' due in '+Math.round(d)+' days'),'Health'])});
+ return r.sort((a,b)=>a[0]-b[0])}
+function ctx(){const c=calc(),h=health();return 'You are MaaMate, a warm, caring, practical Indian "mother" for someone living independently. Reply in short, friendly, concrete messages (under 170 words), with rupee amounts and calories where useful. You are not a doctor or financial adviser: for investments give only educational, risk-aware options, never guaranteed returns; for health, suggest a doctor for symptoms. Profile: '+S.name+', salary '+inr(S.salary)+'/month, household '+S.hh+', diet '+S.diet+', goal '+S.goal+', daily calories '+h.t+' kcal, protein '+h.p+'g, rent '+inr(S.bills.rent)+', planned spending '+inr(c.sp)+', leftover '+inr(c.left)+', emergency fund saved '+inr(S.ef)+'. Reminders now: '+reminders().slice(0,5).map(x=>x[1]).join('; ')+'.'}
+async function ask(q){
+ q=(q||$('#q').value).trim();if(!q||busy)return;
+ chat.push({role:'user',content:q});const a={role:'assistant',content:'Thinking...'};chat.push(a);busy=true;render();
+ const msgs=chat.slice(0,-1).slice(-8).map(m=>({...m}));
+ msgs[0].content=(msgs[0].role==='user'?ctx()+'\n\nUser: ':'')+msgs[0].content;
+ if(msgs[0].role!=='user')msgs.unshift({role:'user',content:ctx()});
+ try{await sample(msgs,{cache:false,onText:t=>{a.content=t.text;paint()}})}
+ catch(e){a.content=e&&e.code==='rate_limited'?'Slow down a little, beta. Try again in a minute.':'I could not reach my thinking cap right now. Please try again.'}
+ busy=false;render()}
+function paint(){const el=$('#chat');if(el){el.innerHTML=chat.map(m=>'<div class="m '+(m.role==='user'?'u':'a')+'">'+esc(m.content)+'</div>').join('')}}
+function setTab(t){tab=t;render();scrollTo(0,0)}
+function bill(k,v){S.bills[k]=+v||0;save();render()}
+function ef(v){S.ef=+v||0;save();render()}
+
+function invest(c){
+ const ex=c.sp,m=S.ef/ex,L=Math.max(0,c.left);
+ if(L<=0)return '<p class="warn">Spending is above salary. Trim groceries or rent first; saving comes after the basics are safe.</p>';
+ const split=m<3?[['Emergency fund: savings sweep, liquid fund or recurring deposit','low risk',1]]:m<6?[['Emergency fund top-up (liquid fund or short deposit)','low risk',.6],['PPF, EPF top-up or debt fund','low to medium risk',.4]]:[['Index-fund SIP (5+ year goals only)','higher risk, can fall',.4],['PPF or EPF top-up','low risk, long lock-in',.3],['Fixed or recurring deposit for goals','low risk',.2],['Health or term insurance premium','protection',.1]];
+ return '<p class="mut">You have about '+m.toFixed(1)+' months of expenses saved. A common safety target is 6 months ('+inr(ex*6)+').</p>'+split.map(s=>'<div class="row"><span>'+s[0]+'<br><span class="tag">'+s[1]+'</span></span><b>'+inr(L*s[2])+'</b></div>').join('')}
+
+function view(){
+ const c=calc(),h=health(),rm=reminders(),g=(x,y)=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>';
+ if(tab==='home')return '<h1>Namaste, '+esc(S.name)+'</h1><div class="hero"><div class="mut">Left after planned spending</div><div class="big">'+inr(c.left)+'</div><div class="mut">of '+inr(S.salary)+' salary. Daily target '+h.t+' kcal.</div></div>'+
+ '<h2>Maa reminds you</h2><div class="card">'+(rm.length?rm.slice(0,8).map(r=>g(esc(r[1]),'<span class="tag">'+r[2]+'</span>')).join(''):'<span class="mut">Nothing urgent. Drink water.</span>')+'</div>'+
+ '<h2>Life basics</h2><div class="card mut">Keep a copy of your ID, rent agreement and insurance papers. Renew health insurance before it lapses. Sleep 7 hours. Call home on Sunday.</div>'+
+ '<small class="d">Reminders appear inside the app. Phone push notifications need a native app.</small>';
+ if(tab==='money')return '<h1>Money plan</h1><div class="card"><h3>Fixed bills (edit these)</h3>'+[['Rent','rent'],['Maintenance','maint'],['Electricity','elec'],['Water','water']].map(([l,k])=>g(l+' <span class="mut">due on the '+S.due[k]+'th</span>','<input class="num" aria-label="'+l+'" type="number" value="'+S.bills[k]+'" onchange="bill(\''+k+'\',this.value)">')).join('')+'</div>'+
+ '<div class="card"><h3>MaaMate budget</h3>'+Object.entries(c.f).map(([k,v])=>g(k,inr(v))).join('')+g('<b>Left over</b>','<b class="'+(c.left<0?'warn':'ok')+'">'+inr(c.left)+'</b>')+'</div>'+
+ '<div class="card"><h3>Where the leftover could go</h3><label for="ef">Emergency fund saved so far (₹)</label><input id="ef" type="number" value="'+S.ef+'" onchange="ef(this.value)">'+invest(c)+'<small class="d">Educational only, not financial advice. Returns are never guaranteed and investments can lose value. Check a SEBI-registered adviser before investing.</small></div>';
+ if(tab==='health')return '<h1>Health plan</h1><div class="card"><div class="grid"><div><div class="mut">Calories a day</div><b style="font-size:1.6rem">'+h.t+'</b></div><div><div class="mut">BMI</div><b style="font-size:1.6rem">'+h.bmi.toFixed(1)+'</b></div></div>'+g('Protein',h.p+' g')+g('Carbs',h.c+' g')+g('Fat',h.fat+' g')+'</div>'+
+ '<h2>Today’s plate</h2><div class="card">'+MEALS[S.diet].map(m=>g('<b>'+m[0]+'</b> ('+Math.round(h.t*m[2])+' kcal)<br><span class="mut">'+m[1]+'</span>','')).join('')+'</div>'+
+ '<h2>Ordering food while working</h2><div class="card mut">Keep one order under about '+Math.round(h.t*.35)+' kcal and '+inr(Math.max(150,c.f.Groceries/hh()/30*1.2))+'. Pick dal-roti bowls, tandoori or grilled items, curd and salad. Skip fried sides and sugary drinks. Ask Maa for a place near you.</div>'+
+ '<h2>Check-ups</h2><div class="card">'+CHECKS.map((k,i)=>{const l=S.checks[i],d=l?Math.round(k[1]*30-(Date.now()-l)/DAY):0;return g(k[0]+'<br><span class="mut">every '+k[1]+' months · '+(l?(d<=0?'due now':'next in '+d+' days'):'not logged yet')+'</span>','<button class="sm alt" onclick="checkDone('+i+')">Done today</button>')}).join('')+'<small class="d">General guidance only. Your doctor may advise a different schedule.</small></div>';
+ if(tab==='shop')return '<h1>Shopping</h1><p class="mut">MaaMate learns how fast you finish each item. Each time you tap “Bought”, it updates its estimate from your real buying gaps.</p>'+S.items.slice().map((it,i)=>[it,i]).sort((a,b)=>left(a[0])-left(b[0])).map(([it,i])=>{const d=left(it),p=Math.max(0,Math.min(100,d/it.ema*100));return '<div class="card"><div class="row" style="border:0"><b>'+esc(it.n)+'</b><button class="sm" onclick="bought('+i+')">Bought</button></div><div class="bar" aria-hidden="true"><i style="width:'+p+'%"></i></div><div class="mut">'+(d<=0?'<span class="warn">Probably finished</span>':'About '+Math.round(d)+' days left')+' · lasts ~'+it.ema.toFixed(0)+' days · '+esc(it.k)+'<br>Brands: '+esc(it.b)+'</div></div>'}).join('')+
+ '<button onclick="ask(\'I am going to the mall. Give me a shopping list with brand names for groceries, household essentials and skincare, that fits my budget and calories.\');setTab(\'maa\')">Plan my mall trip with Maa</button>';
+ return '<h1>Maa</h1><p class="mut">Ask anything about money, food, health or daily life.</p><div class="chips">'+['What should I cook today?','Where should I order lunch?','Is my budget okay?','What should I buy this week?'].map(q=>'<button class="alt sm" onclick="ask(this.textContent)">'+q+'</button>').join('')+'</div><div class="chat" id="chat">'+chat.map(m=>'<div class="m '+(m.role==='user'?'u':'a')+'">'+esc(m.content)+'</div>').join('')+'</div>'+
+ (sample?'<div class="grid" style="grid-template-columns:1fr auto"><input id="q" aria-label="Message Maa" placeholder="Tell Maa what you need" onkeydown="if(event.key===\'Enter\')ask()"><button onclick="ask()">Send</button></div>':'<p class="warn">Maa’s chat needs the AI feature, which is available when you open this app in Claude.</p>');
+}
+function hh(){return S.hh}
+function render(){
+ const a=$('#app');
+ if(!S){$('#nav').innerHTML='';a.innerHTML='<h1>MaaMate</h1><p class="mut">Your AI mother for smart living. Tell me a little about yourself.</p><div class="card"><label for="nm">Your name</label><input id="nm"><label for="sal">Monthly salary (₹)</label><input id="sal" type="number"><div class="grid"><div><label for="rent">Rent (₹, 0 if none)</label><input id="rent" type="number" value="0"></div><div><label for="maint">Flat maintenance (₹)</label><input id="maint" type="number" value="0"></div><div><label for="hh">People in home</label><input id="hh" type="number" value="1"></div><div><label for="diet">Diet</label><select id="diet"><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option><option value="vegan">Vegan</option></select></div><div><label for="age">Age</label><input id="age" type="number" value="25"></div><div><label for="sex">Sex</label><select id="sex"><option value="f">Female</option><option value="m">Male</option></select></div><div><label for="wt">Weight (kg)</label><input id="wt" type="number" value="60"></div><div><label for="ht">Height (cm)</label><input id="ht" type="number" value="165"></div></div><label for="act">Activity</label><select id="act"><option value="1.3">Desk job, little exercise</option><option value="1.5">Some exercise</option><option value="1.7">Very active</option></select><label for="goal">Goal</label><select id="goal"><option value="keep">Stay healthy</option><option value="lose">Lose weight</option><option value="gain">Gain weight</option></select><p><button onclick="setup()">Start with Maa</button></p></div>';return}
+ const act=document.activeElement&&document.activeElement.id;
+ a.innerHTML=view();
+ $('#nav').innerHTML=[['home','Home'],['money','Money'],['health','Health'],['shop','Shop'],['maa','Maa']].map(t=>'<button class="'+(tab===t[0]?'on':'')+'" onclick="setTab(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+ if(act==='q'&&$('#q'))$('#q').focus()}
+render();
+</script></body></html>
